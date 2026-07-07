@@ -19,9 +19,30 @@ def _get_int(key, default):
         return default
 
 
-# --- Claude (the writer) ---
+# --- The writer (LLM) ---
+# Which LLM writes the newsletter: "anthropic" | "openrouter" | "gemini".
+LLM_PROVIDER = _get("LLM_PROVIDER", "anthropic").lower()
+
 ANTHROPIC_API_KEY = _get("ANTHROPIC_API_KEY")
-NEWSLETTER_MODEL = _get("NEWSLETTER_MODEL", "claude-sonnet-4-6")
+OPENROUTER_API_KEY = _get("OPENROUTER_API_KEY")
+GEMINI_API_KEY = _get("GEMINI_API_KEY")
+
+# Sensible per-provider default model if NEWSLETTER_MODEL isn't set explicitly.
+_DEFAULT_MODELS = {
+    "anthropic": "claude-sonnet-4-6",
+    "openrouter": "google/gemini-2.5-flash",
+    "gemini": "gemini-2.5-flash",
+}
+NEWSLETTER_MODEL = _get("NEWSLETTER_MODEL") or _DEFAULT_MODELS.get(LLM_PROVIDER, "claude-sonnet-4-6")
+
+
+def active_llm_key():
+    """The API key for the configured LLM_PROVIDER (None if unset)."""
+    return {
+        "anthropic": ANTHROPIC_API_KEY,
+        "openrouter": OPENROUTER_API_KEY,
+        "gemini": GEMINI_API_KEY,
+    }.get(LLM_PROVIDER)
 
 # --- Email ---
 EMAIL_PROVIDER = _get("EMAIL_PROVIDER", "smtp").lower()

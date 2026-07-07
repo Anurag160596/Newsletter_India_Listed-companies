@@ -151,31 +151,74 @@ def _fallback_issue(pick: Pick, snap: Snapshot, date_str: str) -> dict:
     }
 
 
-def write_issue(pick: Pick, snap: Snapshot, date_str: str) -> dict:
-    if not config.ANTHROPIC_API_KEY:
-        log.warning("No ANTHROPIC_API_KEY — using template fallback issue.")
-        return _fallback_issue(pick, snap, date_str)
+# OpenAI-compatible chat endpoints for the non-Anthropic providers.
+_OPENAI_COMPAT_BASES = {
+    "openrouter": "https://openrouter.ai/api/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+}
 
+_MAX_TOKENS = 4000
+
+
+def _call_anthropic(system: str, user: str) -> str:
     import anthropic
 
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+    resp = client.messages.create(
+        model=config.NEWSLETTER_MODEL,
+        max_tokens=_MAX_TOKENS,
+        system=system,
+        messages=[{"role": "user", "content": user}],
+    )
+    if getattr(resp, "stop_reason", None) == "max_tokens":
+        log.error("LLM response hit max_tokens — issue likely truncated; raise _MAX_TOKENS.")
+    return "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+
+
+def _call_openai_compatible(provider: str, api_key: str, system: str, user: str) -> str:
+    """Works for OpenRouter and Gemini's OpenAI-compatible endpoint."""
+    import requests
+
+    base = _OPENAI_COMPAT_BASES[provider]
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    if provider == "openrouter":
+        # Optional but recommended by OpenRouter for attribution.
+        headers["X-Title"] = "The 5-Minute Investor"
+    body = {
+        "model": config.NEWSLETTER_MODEL,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "max_tokens": _MAX_TOKENS,
+        "temperature": 0.4,
+    }
+    r = requests.post(f"{base}/chat/completions", headers=headers, json=body, timeout=90)
+    r.raise_for_status()
+    data = r.json()
+    choice = data["choices"][0]
+    if choice.get("finish_reason") == "length":
+        log.error("LLM response hit the token limit — issue likely truncated; raise _MAX_TOKENS.")
+    return choice["message"]["content"] or ""
+
+
+def write_issue(pick: Pick, snap: Snapshot, date_str: str) -> dict:
+    provider = config.LLM_PROVIDER
+    api_key = config.active_llm_key()
+    if not api_key:
+        log.warning("No API key for LLM_PROVIDER=%s — using template fallback issue.", provider)
+        return _fallback_issue(pick, snap, date_str)
+
     user_prompt = _build_user_prompt(pick, snap, date_str)
 
     try:
-        resp = client.messages.create(
-            model=config.NEWSLETTER_MODEL,
-            max_tokens=4000,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": user_prompt}],
-        )
-        # If the model hit the token ceiling the JSON is truncated and unparseable.
-        # Surface it loudly rather than silently shipping the bare fallback.
-        if getattr(resp, "stop_reason", None) == "max_tokens":
-            log.error(
-                "Claude response hit max_tokens — issue likely truncated; "
-                "raise NEWSLETTER max_tokens or shorten the framework."
-            )
-        text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+        if provider == "anthropic":
+            text = _call_anthropic(SYSTEM_PROMPT, user_prompt)
+        elif provider in _OPENAI_COMPAT_BASES:
+            text = _call_openai_compatible(provider, api_key, SYSTEM_PROMPT, user_prompt)
+        else:
+            raise ValueError(f"Unknown LLM_PROVIDER: {provider!r}")
+
         issue = _parse_json(text)
         # Attach raw headlines so the renderer can show "read more" links.
         issue["_headlines"] = [
@@ -183,7 +226,7 @@ def write_issue(pick: Pick, snap: Snapshot, date_str: str) -> dict:
         ]
         return issue
     except Exception as e:  # pragma: no cover
-        log.error("Claude write failed (%s); using fallback.", e)
+        log.error("LLM write failed via %s (%s); using fallback.", provider, e)
         return _fallback_issue(pick, snap, date_str)
 
 

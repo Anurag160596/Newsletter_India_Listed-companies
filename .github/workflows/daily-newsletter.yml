@@ -32,8 +32,13 @@ jobs:
 
       - name: Build & send newsletter
         env:
+          # LLM writer: set LLM_PROVIDER (repo variable) + the matching secret.
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anthropic' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          NEWSLETTER_MODEL: ${{ vars.NEWSLETTER_MODEL || 'claude-sonnet-4-6' }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Leave NEWSLETTER_MODEL unset to use the per-provider default.
+          NEWSLETTER_MODEL: ${{ vars.NEWSLETTER_MODEL }}
           EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'smtp' }}
           FROM_NAME: ${{ vars.FROM_NAME || 'The 5-Minute Investor' }}
           FROM_EMAIL: ${{ secrets.FROM_EMAIL }}

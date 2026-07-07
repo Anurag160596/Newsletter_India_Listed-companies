@@ -51,7 +51,7 @@ You asked me to recommend the setup. Here it is:
 | **Scheduler** | GitHub Actions cron (`30 4 * * 1-5` UTC = 10 AM IST, Mon–Fri) | Free, no server to run, lives next to the code |
 | **Stock pick** | Yahoo Finance chart API via `requests` | Free, no key, fast, no flaky `yfinance`/curl_cffi proxy issues |
 | **News** | Google News RSS (India edition) | Free, no key, India-focused |
-| **Writer** | Claude API (`claude-sonnet-4-6` default) | Best plain-English explanation at a sane daily cost |
+| **Writer** | Pluggable LLM — Claude, OpenRouter, or Gemini (`LLM_PROVIDER`) | Use whichever key you have; Gemini/OpenRouter are cheap for a daily run |
 | **Email** | **Resend** (primary) with **Gmail SMTP** fallback | Resend = clean + scalable; SMTP = zero-setup for testing today |
 
 **Why Resend as the primary:** modern API, generous free tier (3k emails/mo),
@@ -75,7 +75,14 @@ cp .env.example .env      # then fill in the values
 ```
 
 You need, at minimum:
-- `ANTHROPIC_API_KEY` — get one at https://console.anthropic.com
+- **An LLM key** — pick one provider via `LLM_PROVIDER` and set its key:
+  - `LLM_PROVIDER=gemini` + `GEMINI_API_KEY` — https://aistudio.google.com/apikey
+  - `LLM_PROVIDER=openrouter` + `OPENROUTER_API_KEY` — https://openrouter.ai/keys
+    (routes to Gemini, GPT, Claude, etc. — set `NEWSLETTER_MODEL` to the model slug)
+  - `LLM_PROVIDER=anthropic` + `ANTHROPIC_API_KEY` — https://console.anthropic.com
+
+  Leave `NEWSLETTER_MODEL` blank to use the provider's default
+  (`gemini-2.5-flash` / `google/gemini-2.5-flash` / `claude-sonnet-4-6`).
 - An email channel:
   - **Gmail SMTP (easiest to start):** set `EMAIL_PROVIDER=smtp`, `SMTP_USER`,
     and `SMTP_PASS` (a [Google App Password](https://myaccount.google.com/apppasswords),
@@ -97,10 +104,11 @@ python -m src.main
 ### 5. Automate at 10 AM IST (GitHub Actions)
 The workflow is already in `.github/workflows/daily-newsletter.yml`. In your repo:
 
-1. **Settings ▸ Secrets and variables ▸ Actions ▸ Secrets** — add:
-   `ANTHROPIC_API_KEY`, `FROM_EMAIL`, and either `SMTP_USER`+`SMTP_PASS`
-   (Gmail) or `RESEND_API_KEY` (Resend).
-2. **Variables** (optional) — `EMAIL_PROVIDER` (`smtp` or `resend`),
+1. **Settings ▸ Secrets and variables ▸ Actions ▸ Secrets** — add your LLM key
+   (`GEMINI_API_KEY` / `OPENROUTER_API_KEY` / `ANTHROPIC_API_KEY`), `FROM_EMAIL`,
+   and either `SMTP_USER`+`SMTP_PASS` (Gmail) or `RESEND_API_KEY` (Resend).
+2. **Variables** — set `LLM_PROVIDER` (`gemini` / `openrouter` / `anthropic`;
+   defaults to `anthropic`). Optional: `EMAIL_PROVIDER` (`smtp` or `resend`),
    `NEWSLETTER_MODEL`, `FROM_NAME`.
 3. Use the **Actions ▸ Daily Newsletter ▸ Run workflow** button (with the
    *Dry run* checkbox) to test before the first scheduled send.
@@ -160,7 +168,7 @@ Each recipient is emailed individually, so they never see each other's address.
 
 - **Not financial advice.** Every issue says so; keep that disclaimer.
 - Data comes from free public sources and can have errors/delays.
-- If `ANTHROPIC_API_KEY` is missing, the pipeline still runs and produces a
+- If the configured LLM key is missing, the pipeline still runs and produces a
   basic template issue (so a missing key never silently breaks the send).
 - P/E and market-cap fields are best-effort (Yahoo gates them behind auth); the
   newsletter is robust to them being unavailable.
