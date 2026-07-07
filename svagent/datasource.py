@@ -152,10 +152,22 @@ class YahooClient:
 
 
 def raw(node: Any, key: str, default: Any = None) -> Any:
-    """Pull the numeric ``raw`` value out of Yahoo's boxed {raw, fmt} fields."""
+    """Pull the numeric ``raw`` value out of Yahoo's boxed {raw, fmt} fields.
+
+    Yahoo occasionally returns a bare string (e.g. "Infinity" or a formatted
+    number) instead of a boxed numeric; coerce to float so downstream arithmetic
+    and comparisons never hit a str/int TypeError. Non-numeric values become the
+    default. (Used only for numeric fields — text fields are read via .get().)
+    """
     if not isinstance(node, dict):
         return default
     v = node.get(key)
     if isinstance(v, dict):
-        return v.get("raw", default)
-    return v if v is not None else default
+        v = v.get("raw", default)
+    if v is None or isinstance(v, bool):
+        return default
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return default
+    return f if f == f and f not in (float("inf"), float("-inf")) else default  # drop NaN/inf
