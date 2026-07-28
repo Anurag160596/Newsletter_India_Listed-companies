@@ -1,0 +1,66 @@
+name: Daily Newsletter
+
+on:
+  schedule:
+    # 04:30 UTC = 10:00 AM IST, Monday–Friday (Indian market days).
+    - cron: "30 4 * * 1-5"
+  workflow_dispatch:       # lets you trigger a run manually from the Actions tab
+    inputs:
+      dry_run:
+        description: "Dry run (build but do not send)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-newsletter
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build & send newsletter
+        env:
+          # LLM writer: set LLM_PROVIDER (repo variable) + the matching secret.
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anthropic' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Leave NEWSLETTER_MODEL unset to use the per-provider default.
+          NEWSLETTER_MODEL: ${{ vars.NEWSLETTER_MODEL }}
+          EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'smtp' }}
+          FROM_NAME: ${{ vars.FROM_NAME || 'The 5-Minute Investor' }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Subscribers from Supabase (leave unset to use subscribers.csv).
+          SUBSCRIBER_SOURCE: ${{ vars.SUBSCRIBER_SOURCE }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Web app base URL, so unsubscribe links point to the Vercel app.
+          SITE_URL: ${{ vars.SITE_URL }}
+          SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python -m src.main
+
+      - name: Upload rendered issue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newsletter-issue
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14

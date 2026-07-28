@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ issue.subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#0f172a;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+<span style="display:none!important;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">{{ issue.preheader }}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f172a;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;">
+
+  <!-- Masthead -->
+  <tr><td style="background:#0d9488;padding:22px 28px;">
+    <div style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#ccfbf1;font-weight:700;">The 5-Minute Investor</div>
+    <div style="font-size:13px;color:#99f6e4;margin-top:2px;">{{ date_str }} · {{ company }} · NSE: {{ ticker }}</div>
+  </td></tr>
+
+  <!-- Headline + move chip -->
+  <tr><td style="padding:26px 28px 6px;">
+    {% if news_only %}
+    <div style="display:inline-block;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;
+      background:#e0e7ff;color:#4338ca;">📰 In today's headlines</div>
+    {% else %}
+    <div style="display:inline-block;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;
+      background:{{ '#dcfce7' if move >= 0 else '#fee2e2' }};color:{{ '#15803d' if move >= 0 else '#b91c1c' }};">
+      {{ '▲' if move >= 0 else '▼' }} {{ '%+.2f'|format(move) }}% today
+    </div>
+    {% endif %}
+    <h1 style="font-size:23px;line-height:1.3;margin:14px 0 4px;color:#0f172a;">{{ issue.headline }}</h1>
+  </td></tr>
+
+  <!-- TL;DR -->
+  <tr><td style="padding:8px 28px;">
+    <table role="presentation" width="100%" style="background:#f0fdfa;border-left:4px solid #0d9488;border-radius:8px;">
+      <tr><td style="padding:14px 16px;font-size:15px;line-height:1.6;color:#134e4a;">
+        <strong>In 10 seconds:</strong> {{ issue.tldr }}
+      </td></tr>
+    </table>
+  </td></tr>
+
+  {% macro section(title, body) -%}
+  <tr><td style="padding:18px 28px 2px;">
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#0d9488;font-weight:700;">{{ title }}</div>
+    <div style="font-size:15px;line-height:1.65;color:#1e293b;margin-top:6px;">{{ body }}</div>
+  </td></tr>
+  {%- endmacro %}
+
+  {% macro bullets(title, items, color) -%}
+  <tr><td style="padding:18px 28px 2px;">
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:{{ color }};font-weight:700;">{{ title }}</div>
+    <ul style="margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.6;color:#1e293b;">
+      {% for it in items %}<li style="margin-bottom:6px;">{{ it }}</li>{% endfor %}
+    </ul>
+  </td></tr>
+  {%- endmacro %}
+
+  {{ section('What happened', issue.what_happened) }}
+  {{ section('Why it moved', issue.why_it_moved) }}
+  {{ bullets('By the numbers', issue.by_the_numbers, '#0d9488') }}
+
+  <!-- Bull vs Bear, side by side on desktop -->
+  <tr><td style="padding:18px 28px 2px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td valign="top" width="50%" style="padding-right:6px;">
+          <div style="background:#f0fdf4;border-radius:10px;padding:14px;">
+            <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#15803d;font-weight:700;">🐂 Bull case</div>
+            <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.55;color:#14532d;">
+              {% for it in issue.bull_case %}<li style="margin-bottom:5px;">{{ it }}</li>{% endfor %}
+            </ul>
+          </div>
+        </td>
+        <td valign="top" width="50%" style="padding-left:6px;">
+          <div style="background:#fef2f2;border-radius:10px;padding:14px;">
+            <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#b91c1c;font-weight:700;">🐻 Bear case</div>
+            <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.55;color:#7f1d1d;">
+              {% for it in issue.bear_case %}<li style="margin-bottom:5px;">{{ it }}</li>{% endfor %}
+            </ul>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+
+  {{ bullets('What to watch next', issue.what_to_watch, '#b45309') }}
+
+  {% if issue.jargon_buster %}
+  <tr><td style="padding:18px 28px 2px;">
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#6366f1;font-weight:700;">Jargon buster</div>
+    <table role="presentation" width="100%" style="margin-top:8px;">
+      {% for j in issue.jargon_buster %}
+      <tr><td style="padding:5px 0;font-size:14px;line-height:1.55;color:#1e293b;">
+        <strong style="color:#4338ca;">{{ j.term }}</strong> — {{ j.meaning }}
+      </td></tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+  {% endif %}
+
+  <!-- Bottom line -->
+  <tr><td style="padding:18px 28px 6px;">
+    <table role="presentation" width="100%" style="background:#0f172a;border-radius:10px;">
+      <tr><td style="padding:16px 18px;font-size:15px;line-height:1.6;color:#e2e8f0;">
+        <span style="color:#5eead4;font-weight:700;">The bottom line —</span> {{ issue.bottom_line }}
+      </td></tr>
+    </table>
+  </td></tr>
+
+  {% if issue._headlines %}
+  <tr><td style="padding:14px 28px 2px;">
+    <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#64748b;font-weight:700;">Sources &amp; further reading</div>
+    <ul style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#475569;">
+      {% for h in issue._headlines[:5] %}
+      <li style="margin-bottom:4px;"><a href="{{ h.link }}" style="color:#0d9488;text-decoration:none;">{{ h.title }}</a>{% if h.source %} <span style="color:#94a3b8;">· {{ h.source }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </td></tr>
+  {% endif %}
+
+  <!-- Disclaimer / footer -->
+  <tr><td style="padding:22px 28px 28px;">
+    <hr style="border:none;border-top:1px solid #e2e8f0;margin:0 0 14px;">
+    <div style="font-size:12px;line-height:1.6;color:#94a3b8;">
+      <strong>Not financial advice.</strong> The 5-Minute Investor is an educational
+      newsletter. It explains the news in plain language to help you think — it does not
+      tell you to buy, sell, or hold anything. Markets carry risk; do your own research or
+      consult a SEBI-registered advisor before investing. Data via public sources and may
+      contain errors or delays.
+      <br><br>
+      You're receiving this because you subscribed.
+      <a href="__UNSUB_URL__" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a>.
+    </div>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
