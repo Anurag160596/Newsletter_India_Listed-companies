@@ -120,13 +120,36 @@ The workflow is already in `.github/workflows/daily-newsletter.yml`. In your rep
 
 ## Add / manage subscribers
 
-Edit `subscribers.csv` and commit:
+Two sources, switchable via `SUBSCRIBER_SOURCE`:
+
+**CSV (default, simplest):** edit `subscribers.csv` and commit:
 ```csv
 name,email
 Anurag,anuragblr19@gmail.com
 A Friend,friend@example.com
 ```
-Each recipient is emailed individually, so they never see each other's address.
+
+**Supabase (for real signups):** set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+and the agent reads active subscribers from the `subscribers` table (auto-selected
+when `SUPABASE_URL` is set). This pairs with the **web app** below, which handles
+sign-ups, double opt-in, and unsubscribes. Each recipient is emailed individually
+with a personalised one-click unsubscribe link (`SITE_URL` points them back to the
+web app).
+
+Either way, recipients never see each other's address.
+
+---
+
+## Web app + database (Vercel + Supabase)
+
+`web/` is a minimal Next.js app (deploy to Vercel) providing:
+- a subscribe landing page (honeypot bot guard),
+- `POST /api/subscribe` → double opt-in confirmation email,
+- `GET /api/confirm` and `GET /api/unsubscribe`.
+
+It stores everyone in Supabase (`supabase/schema.sql`). The daily agent reads that
+same table. See [`web/README.md`](web/README.md) for deploy steps. Run the schema in
+Supabase ▸ SQL Editor first.
 
 ---
 
@@ -159,7 +182,12 @@ Each recipient is emailed individually, so they never see each other's address.
 ├── .github/workflows/daily-newsletter.yml
 ├── subscribers.csv
 ├── requirements.txt
-└── .env.example
+├── .env.example
+├── supabase/schema.sql        # subscribers + issues tables (run once)
+└── web/                       # Next.js subscribe/confirm/unsubscribe app (Vercel)
+    ├── app/                   #   page.tsx + api/{subscribe,confirm,unsubscribe}
+    ├── lib/                   #   supabase client, email, html pages
+    └── README.md
 ```
 
 ---

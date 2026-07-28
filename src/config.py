@@ -63,6 +63,16 @@ _PLACEHOLDER_FROMS = {"newsletter@example.com", "you@example.com", ""}
 if EMAIL_PROVIDER == "smtp" and SMTP_USER and (FROM_EMAIL in _PLACEHOLDER_FROMS):
     FROM_EMAIL = SMTP_USER
 
+# --- Subscribers ---
+# Where the recipient list comes from: "csv" (file in repo) or "supabase".
+# Auto-selects supabase when a SUPABASE_URL is configured, else csv.
+SUPABASE_URL = (_get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = _get("SUPABASE_SERVICE_ROLE_KEY")
+SUBSCRIBER_SOURCE = _get("SUBSCRIBER_SOURCE") or ("supabase" if SUPABASE_URL else "csv")
+
+# Public base URL of the web app (Vercel), used to build unsubscribe links.
+SITE_URL = (_get("SITE_URL") or "").rstrip("/")
+
 # --- Behaviour ---
 DRY_RUN = _get("DRY_RUN", "0") == "1"
 

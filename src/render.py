@@ -63,6 +63,6 @@ def render_text(issue: dict, mover: Mover, date_str: str) -> str:
         "-" * 50,
         "Not financial advice. Educational only. Markets carry risk;",
         "do your own research or consult a SEBI-registered advisor.",
-        "Reply 'unsubscribe' to stop.",
+        "Unsubscribe: __UNSUB_URL__",
     ]
     return "\n".join(lines)

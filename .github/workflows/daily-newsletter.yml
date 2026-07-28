@@ -43,6 +43,12 @@ jobs:
           FROM_NAME: ${{ vars.FROM_NAME || 'The 5-Minute Investor' }}
           FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Subscribers from Supabase (leave unset to use subscribers.csv).
+          SUBSCRIBER_SOURCE: ${{ vars.SUBSCRIBER_SOURCE }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Web app base URL, so unsubscribe links point to the Vercel app.
+          SITE_URL: ${{ vars.SITE_URL }}
           SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
           SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
